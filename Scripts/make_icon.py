@@ -74,5 +74,42 @@ def main():
     print(f"wrote {OUT} ({len(png)} bytes)")
 
 
+
+
+def surface_build_errors():
+    """CI only: pre-build and emit compile errors as workflow annotations,
+    which are publicly visible on the run page (logs require sign-in)."""
+    import os
+    import subprocess
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    cmd = ["xcodebuild", "-project", "MIBandHealth.xcodeproj",
+           "-scheme", "MIBandHealth", "-configuration", "Release",
+           "-sdk", "iphoneos", "-destination", "generic/platform=iOS",
+           "-derivedDataPath", "build",
+           "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO",
+           "CODE_SIGN_IDENTITY=", "build"]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode == 0:
+        print("::notice::Pre-build succeeded")
+        return
+    errors = [ln for ln in (proc.stdout + proc.stderr).splitlines()
+              if "error:" in ln]
+    seen = []
+    for ln in errors:
+        msg = ln.strip()
+        if msg not in seen:
+            seen.append(msg)
+    for msg in seen[:10]:
+        esc = msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::error::{esc}")
+    if not seen:
+        tail = (proc.stdout + proc.stderr).splitlines()[-5:]
+        for ln in tail:
+            esc = ln.replace("%", "%25")
+            print(f"::error::{esc}")
+
+
 if __name__ == "__main__":
     main()
+    surface_build_errors()
