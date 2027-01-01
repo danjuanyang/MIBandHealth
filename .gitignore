@@ -1,0 +1,9 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.swiftpm/
+
+# Generated in CI by Scripts/make_icon.py
+MIBandHealth/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png
